@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>北漂社工抱怨大會</title>
-<meta name="description" content="離家在台北實習的社工系學生的抱怨大會。深夜色調、粗黑體字的全螢幕畫面輪播離家實習的情境，現場的人可以按麥克風大聲抱怨或用打的，每句抱怨被拆成詞，即時長成依需求上色的文字雲，底部顯示最常被抱怨的需求排行與手機加入用的 QR code。類似互動文字雲、現場留言牆。">
+<meta name="description" content="離家在台北實習的社工系學生的抱怨大會。莫蘭迪色的深色夜空、粗黑體字的全螢幕畫面輪播離家實習的情境，現場的人可以按麥克風大聲抱怨或用打的，每句抱怨被拆成詞，即時長成依需求上色的文字雲，底部顯示最常被抱怨的需求排行與手機加入用的 QR code。類似互動文字雲、現場留言牆。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
@@ -28,6 +28,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 </style>
 </head>
 <body>
+<canvas id="stars" aria-hidden="true"></canvas>
 <div id="status" class="hide" role="status"></div>
 
 <main id="screen" class="hide">
@@ -52,10 +53,11 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}}
 </style>
   <header class="scene">
-    <div><p class="hand" id="scene"></p><h1 class="hand">現在，<em>盡量抱怨</em>。這裡不用客氣。</h1></div>
+    <div><p class="hand" id="scene"></p><h1 class="hand">把<em>心裡的聲音</em>，交給這座城市聽。</h1></div>
     <div class="count"><b id="nC">0</b><span>句抱怨</span></div>
   </header>
   <section id="cloud" aria-label="抱怨文字雲"></section>
+  <button class="btn ghost rst" id="rstBtn" type="button">重來</button>
   <footer class="bar">
 <style>
 .bar{display:grid;grid-template-columns:auto minmax(0,1.3fr) minmax(0,1.4fr) auto;gap:clamp(12px,1.6vw,28px);align-items:center;border-top:1px solid var(--line);padding-top:12px}
@@ -73,6 +75,13 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 #qr{background:#fff;padding:6px;border-radius:8px;width:clamp(92px,7.4vw,128px);color:#333;font-size:11px}
 #qr img,#qr canvas{width:100%!important;height:auto!important;display:block}
 .qr p{margin:0;font-size:14px;color:var(--mute);line-height:1.4;max-width:7.5em}
+.rst{position:fixed;top:10px;left:10px;opacity:.25;z-index:5;min-height:36px;padding:6px 16px}.rst:hover,.rst:focus-visible{opacity:1}
+#rdlg{position:fixed;inset:0;z-index:16;background:#08090fee;display:grid;place-items:center;padding:20px}
+#rdlg>div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px;width:min(420px,100%)}
+#rdlg h2{margin:0 0 6px;font-size:22px}#rdlg p{margin:0 0 14px;color:var(--mute);font-size:15px}
+#rdlg input{width:100%;min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 14px;font-size:16px}
+#rdlg .row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+#rdlg .warn{background:var(--hot);color:#fff}
 @media(max-width:900px){#screen{height:auto}#cloud{height:60vh}.bar{grid-template-columns:auto minmax(0,1fr)}.rank,.qr{grid-column:1/-1}}
 </style>
     <button class="mic" id="mic" aria-label="按一下開始講">按一下<br>開始講</button>
@@ -97,6 +106,16 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 
 
 
+<div id="rdlg" class="hide" role="dialog" aria-modal="true" aria-label="重來">
+  <form id="rform"><div>
+    <h2>清空畫面，重新開始？</h2>
+    <p>目前所有抱怨都會從畫面上拿掉，但還會留在試算表裡（D 欄打勾）。</p>
+    <input id="rcode" type="password" placeholder="輸入密碼" autocomplete="off" aria-label="密碼">
+    <p id="rmsg" aria-live="polite" style="margin:10px 0 0"></p>
+    <div class="row"><button class="btn ghost" type="button" id="rcancel">取消</button><button class="btn warn" type="submit">清空</button></div>
+  </div></form>
+</div>
+
 <main id="join" class="hide">
 <style>
 #join{max-width:560px;margin:0 auto;padding:26px 18px 48px}
@@ -118,6 +137,36 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
   <ul id="jlist"></ul>
 </main>
 
+<style id="theme">
+/* 莫蘭迪夜空：深板岩藍底、一點點星星；文字雲用調亮的莫蘭迪色 */
+:root{--bg:#1d252c;--ink:#fbf7f0;--mute:#b9c0c7;--line:rgba(244,240,233,.10);--panel:rgba(244,240,233,.08);--hot:#f4a582;--c-commute:#b3d3e3;--c-emo:#f4a582;--c-rest:#d6c3e3;--c-home:#f8d68a;--c-money:#b2d3a5;--c-none:#fbf7f0}
+body{background:radial-gradient(circle at 15% 0%,#2c3945 0,transparent 45%),radial-gradient(circle at 92% 100%,#2f2935 0,transparent 50%),#1b2329 fixed}
+#stars{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+#screen,#join{position:relative;z-index:1}
+.tw{position:fixed;width:3px;height:3px;border-radius:50%;background:#fff;box-shadow:0 0 6px 1px #ffffffaa;pointer-events:none;z-index:0;animation:tw 4s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.15}50%{opacity:.9}}
+.scene{display:block;text-align:center;position:relative}
+.scene>div:first-child{width:100%}
+.scene p{letter-spacing:.12em;font-weight:500;font-size:clamp(15px,1.15vw,19px)}
+.scene h1{font-weight:700;letter-spacing:.06em;font-size:clamp(38px,4.3vw,76px);margin-top:10px;line-height:1.15}
+.count{position:absolute;right:0;top:0}
+.count b{font-weight:300}
+.hand{font-weight:700}
+.wd{font-weight:700;letter-spacing:.02em;text-shadow:0 0 30px rgba(255,255,255,.08)}
+.bar{border-top:0;border-radius:28px;padding:14px 18px 14px 14px;margin-top:6px;background:rgba(244,240,233,.06);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(244,240,233,.11)}
+.mic{background:linear-gradient(140deg,#d48f86,#b9746c);color:#fff;font-weight:700;letter-spacing:.08em;font-size:15px;box-shadow:0 12px 28px -12px rgba(0,0,0,.5)}
+.type input{border:0;border-radius:999px;background:rgba(244,240,233,.10)}
+.type input::placeholder{color:#a3abb3}
+.btn:not(.ghost){background:#fbf7f0;color:#2a3038}
+#qr{border-radius:14px;padding:8px}
+.rank .t{letter-spacing:.08em}
+#bubble{background:rgba(27,35,41,.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(244,240,233,.14);border-radius:28px}
+#listen{background:#141a1fee}
+#listen .btn{background:#c47d75;color:#fff}
+#jlist li{background:rgba(244,240,233,.07)}
+#join textarea{background:rgba(244,240,233,.08)}
+#rdlg>div{background:#232c33}
+</style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="config.js"></script>
 <script src="script.js"></script>
